@@ -1,47 +1,58 @@
 // ==UserScript==
-// @name        Cycle Carousels with Wheel
-// @namespace   Violentmonkey Scripts
-// @match       https://apnews.com/*
-// @match       https://bsky.app/*
-// @match       https://www.imdb.com/*
-// @match       https://*.wikipedia.org/wiki/*
-// @grant       none
-// @version     1.2.4
-// @author      chairmanbrando
-// @description Add a `@match` directive each time you find yourself on a site
-//              you use a lot and would be better with carousel scrolling. Some
-//              carousel libraries do this as part of their features, but sadly
-//              some do not. If those non-supporting libraries supposed going
-//              forward/back with arrow keys, this'll attach the wheel to 'em.
+// @name         Multi: Gallery Hover Wheel Scroll
+// @namespace    Violentmonkey Scripts
+// @match        https://*.wikipedia.org/wiki/*
+// @match        https://apnews.com/*
+// @match        https://bsky.app/*
+// @match        https://old.reddit.com/*
+// @match        https://rebrickable.com/*
+// @match        https://www.gunbroker.com/*
+// @match        https://www.imdb.com/*
+// @match        https://sweetfox.st/*
+// @match        https://www.zillow.com/*
+// @grant        none
+// @run-at       document-idle
+// @version      1.3
+// @author       chairmanbrando
+// @description  Using the mouse wheel while hoving an image inside a gallery
+//               navigates prev/next instead of scrolling the page. You may need
+//               to pair this with a userstyle that hides on-hover imagery. That
+//               is indeed a sentence I wrote but I cannot remember what the
+//               hell I was talking about. Maybe it'll come to me.
 // ==/UserScript==
 
-function maybeSendArrowKeyInstead(e, selector, prereq) {
-  if (selector && ! Array.from(document.querySelectorAll(selector)).some(el => el.checkVisibility())) return;
-  if (prereq && ! Array.from(document.querySelectorAll(prereq)).some(el => el.checkVisibility())) return;
+const DEBOUNCEMS = 200;
+let   lastFire   = 0;
+
+function onWheel(e, selectors, bScroll) {
+  const gallery = e.target.closest(selectors.gallery);
+  if (! gallery) return;
 
   e.preventDefault();
+  e.stopPropagation();
 
-  const target  = document.activeElement || document.body;
-  const key     = e.deltaY < 0 ? 'ArrowLeft' : 'ArrowRight';
-  const keyCode = key === 'ArrowLeft' ? 37 : 39;
+  const now = Date.now();
+  if (now - lastFire < DEBOUNCEMS) return;
+  lastFire = now;
 
-  // @todo Can we also check that this is hovered? Or will other elements laying on top get in the way?
-  if (prereq) {
-    prereq = document.querySelector(prereq);
-    prereq.setAttribute('tabindex', '-1');
-    prereq.focus();
-  }
+  const step = gallery.querySelector(e.deltaY < 0 ? selectors.prev : selectors.next);
+  if (step && step.checkVisibility()) step.click();
 
-  target.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, keyCode, which: keyCode, bubbles: true }));
+  // @todo handle scrolling the thing into view if necessary
 }
 
-function wheelMeBaby(selector, prereq = null) {
-  document.addEventListener('wheel', (e) => maybeSendArrowKeyInstead(e, selector, prereq), { passive: false });
+function gallerySetup(selectors, bScroll = true) {
+  document.addEventListener('wheel', (e) => onWheel(e, selectors, bScroll), { passive: false, capture: true })
 }
 
 const domain = new URL(window.location.href).hostname;
 
-if (domain.includes('apnews.com'))    wheelMeBaby('.flickity-button', '.CarouselOverlay-slides');
-if (domain.includes('bsky.app'))      wheelMeBaby(':is(button[aria-label="Next image"], button[aria-label="Previous image"])');
-if (domain.includes('imdb.com'))      wheelMeBaby('.media-viewer__page-right');
-if (domain.includes('wikipedia.org')) wheelMeBaby('.mw-mmv-button');
+if (domain.includes('apnews.com'))      gallerySetup({ gallery: 'bsp-carousel',                   prev: 'button.previous',                     next: 'button.next' });
+if (domain.includes('bsky.app'))        gallerySetup({ gallery: 'div[aria-label="Image viewer"]', prev: 'button[aria-label="Previous image"]', next: 'button[aria-label="Next image"]' });
+if (domain.includes('gunbroker.com'))   gallerySetup({ gallery: 'div.carousel',                   prev: 'a.left',                              next: 'a.right' });
+if (domain.includes('imdb.com'))        gallerySetup({ gallery: '.media-viewer',                  prev: '.media-viewer__page-left',            next: '.media-viewer__page-right' });
+if (domain.includes('reddit.com'))      gallerySetup({ gallery: '.res-gallery',                   prev: '.res-step-previous',                  next: '.res-step-next' });
+if (domain.includes('rebrickable.com')) gallerySetup({ gallery: '.col-lg-8:has(> .flexslider)',   prev: '.flex-prev',                          next: '.flex-next' });
+if (domain.includes('sweetfox.st'))     gallerySetup({ gallery: 'div[class$="rowWrap"]',          prev: 'button[aria-label="Scroll left"]',    next: 'button[aria-label="Scroll right"]'});
+if (domain.includes('wikipedia.org'))   gallerySetup({ gallery: '.mw-mmv-wrapper',                prev: '.mw-mmv-prev-image',                  next: '.mw-mmv-next-image' });
+if (domain.includes('zillow.com'))      gallerySetup({ gallery: 'div[data-zmv-view="photo"]',     prev: 'button[title="Previous"]',            next: 'button[title="Next"]' });
