@@ -64,7 +64,7 @@ function deepElementsFromPoint(root, x, y, seen = new Set()) {
  * (1) Loop through every element stacked under the cursor starting with the
  *     topmost.
  *
- * (2) Fallback loop: `elementsFromPoint()` skips anything with none pointer
+ * (2) Fallback loop: `elementsFromPoint()` skips anything with "none" pointer
  *     events, so if it finds nothing, climb upward from the target and check
  *     descendants by their geometry. These are sorted by their area so that the
  *     smallest and therefore most precise is the one selected.
@@ -180,8 +180,8 @@ window.addEventListener('click', (e) => {
     url = urlParam(url, 'url');
   }
 
-  else if (host.includes('youtube.com')) {
-    url = url.replace('s88', 's888');
+  else if (host.includes('youtube.com') || host.includes('ggpht.com')) {
+    url = url.replace(/s\d\d-/, 's2000-');
   }
 
   e.preventDefault();
